@@ -46,10 +46,15 @@
   .count { grid-area: count; font-size: 40px; font-weight: 900; color: var(--banana); font-variant-numeric: tabular-nums; }
   .count.pop { animation: pop .35s ease-out; }
   @keyframes pop { 40% { transform: scale(1.45); } }
-  .btns { grid-area: btns; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+  .btns { grid-area: btns; display: grid; grid-template-columns: 1.7fr 1.15fr .85fr; gap: 8px; }
   .bbtn { background: var(--banana); color: #2a2000; border-radius: 14px; padding: 18px 8px; font-size: 21px; font-weight: 800; }
   .gbtn { background: var(--gorilla); color: #2b1a0e; border-radius: 14px; padding: 18px 4px; font-size: 18px; font-weight: 800; white-space: nowrap; }
-  .bbtn:active, .gbtn:active { transform: scale(.96); }
+  .obtn { background: #5a2a2a; color: #ffd6d6; border-radius: 14px; padding: 18px 2px; font-size: 18px; font-weight: 800; white-space: nowrap; }
+  .bbtn:active, .gbtn:active, .obtn:active { transform: scale(.96); }
+  .count.neg { color: #ff6b6b; }
+  .count.oops { animation: oops .5s; }
+  @keyframes oops { 20% { transform: translateX(-7px) rotate(-8deg); color: #ff6b6b; } 50% { transform: translateX(7px) rotate(8deg); } 80% { transform: translateX(-3px); } }
+  .drop { position: fixed; z-index: 50; font-size: 34px; pointer-events: none; left: 0; top: 0; filter: grayscale(.6) brightness(.7); }
   .flyer { position: fixed; z-index: 50; font-size: 34px; pointer-events: none; left: 0; top: 0; will-change: transform; }
   .gorilla-slam { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none;
     background: radial-gradient(circle, rgba(201,162,124,.45), rgba(20,17,15,.85)); animation: fade 1.6s ease-out forwards; }
@@ -174,14 +179,15 @@ function renderB() {
   const top = Math.max(0, ...ps.map(p => score(p.id)));
   $('bsub').textContent = B.last
     ? `Last time: ${B.last.names.join(' & ')} won with ${B.last.n} 🍌`
-    : 'Yellow car = banana. UPS truck = gorilla, takes everyone\'s bananas.';
+    : 'Yellow car = banana. UPS truck = gorilla, takes everyone\'s bananas. Wrong call = −1.';
   $('players').innerHTML = ps.length ? ps.map(p => `
     <div class="player ${top && score(p.id) === top ? 'leader' : ''}" data-id="${p.id}">
       <div class="pname">${esc(p.name)} ${top && score(p.id) === top ? '<span class="crown">👑</span>' : ''}</div>
-      <div class="count" id="c-${p.id}">${score(p.id)}</div>
+      <div class="count ${score(p.id) < 0 ? 'neg' : ''}" id="c-${p.id}">${score(p.id)}</div>
       <div class="btns">
         <button class="bbtn" data-act="banana">🍌 Banana!</button>
         <button class="gbtn" data-act="gorilla">🦍 Gorilla</button>
+        <button class="obtn" data-act="oops" aria-label="Wrong call, minus one">👎 −1</button>
       </div>
     </div>`).join('')
     : `<div class="empty">Add who's in the car to start.<br><button class="primary" onclick="openSheet()">Add players</button></div>`;
@@ -229,6 +235,24 @@ function banana(id, btn) {
   $('undo').disabled = false;
 }
 
+/* Called a car that wasn't yellow: lose a banana (you can go below zero). */
+function oops(id) {
+  rollDay(); snapshot();
+  B.scores[id] = score(id) - 1; save('bg', B);
+  const c = $('c-' + id), [x, y] = center(c);
+  const d = document.createElement('div');
+  d.className = 'drop'; d.textContent = '🍌';
+  document.body.appendChild(d);
+  d.animate([
+    { transform: `translate(${x - 17}px, ${y - 17}px) rotate(0)`, opacity: 1 },
+    { transform: `translate(${x - 40}px, ${y + 140}px) rotate(-200deg) scale(.6)`, opacity: 0 }
+  ], { duration: 700, easing: 'cubic-bezier(.5,0,.9,.6)' }).finished.then(() => d.remove());
+  c.textContent = score(id);
+  c.classList.toggle('neg', score(id) < 0);
+  c.classList.remove('oops'); void c.offsetWidth; c.classList.add('oops');
+  setTimeout(renderB, 550);
+}
+
 function gorilla(id) {
   rollDay();
   const caller = B.roster.find(p => p.id === id);
@@ -259,7 +283,7 @@ $('players').addEventListener('click', e => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
   const id = btn.closest('.player').dataset.id;
-  btn.dataset.act === 'banana' ? banana(id, btn) : gorilla(id);
+  ({ banana: () => banana(id, btn), gorilla: () => gorilla(id), oops: () => oops(id) })[btn.dataset.act]();
 });
 
 /* Players sheet */
