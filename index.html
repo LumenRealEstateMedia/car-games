@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Car Games">
+<meta name="theme-color" content="#14110f">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Car Games</title>
+<style>
+  :root {
+    --bg: #14110f; --card: #221d19; --card2: #2c2621; --text: #f6efe6; --dim: #a89c8f;
+    --banana: #ffd23f; --gorilla: #c9a27c; --green: #4caf50; --yellow: #d9b310; --gray: #4a4540;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  .app { display: flex; flex-direction: column; height: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; }
+  header h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .chip { background: var(--card2); border-radius: 999px; padding: 9px 14px; font-size: 15px; font-weight: 600; }
+  .chip:disabled { opacity: .35; }
+  main { flex: 1; overflow-y: auto; padding: 8px 16px 24px; -webkit-overflow-scrolling: touch; }
+  nav { display: flex; background: var(--card); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  nav button { flex: 1; background: none; padding: 8px; border-radius: 12px; font-weight: 700; font-size: 15px; color: var(--dim); }
+  nav button .ic { display: block; font-size: 26px; }
+  nav button.on { color: var(--text); background: var(--card2); }
+  .hidden { display: none !important; }
+  .sub { color: var(--dim); font-size: 14px; margin: 0 2px 12px; }
+
+  /* Bananas */
+  .players { display: grid; gap: 12px; }
+  .player { background: var(--card); border-radius: var(--radius); padding: 14px; display: grid;
+    grid-template-columns: 1fr auto; grid-template-areas: "name count" "btns btns"; gap: 10px; align-items: center; }
+  .player.leader { box-shadow: inset 0 0 0 2px var(--banana); }
+  .pname { grid-area: name; font-size: 22px; font-weight: 800; }
+  .pname .crown { font-size: 18px; }
+  .count { grid-area: count; font-size: 40px; font-weight: 900; color: var(--banana); font-variant-numeric: tabular-nums; }
+  .count.pop { animation: pop .35s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.45); } }
+  .btns { grid-area: btns; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+  .bbtn { background: var(--banana); color: #2a2000; border-radius: 14px; padding: 18px 8px; font-size: 21px; font-weight: 800; }
+  .gbtn { background: var(--gorilla); color: #2b1a0e; border-radius: 14px; padding: 18px 4px; font-size: 18px; font-weight: 800; white-space: nowrap; }
+  .bbtn:active, .gbtn:active { transform: scale(.96); }
+  .flyer { position: fixed; z-index: 50; font-size: 34px; pointer-events: none; left: 0; top: 0; will-change: transform; }
+  .gorilla-slam { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none;
+    background: radial-gradient(circle, rgba(201,162,124,.45), rgba(20,17,15,.85)); animation: fade 1.6s ease-out forwards; }
+  .gorilla-slam div { font-size: 170px; animation: slam .7s cubic-bezier(.2,1.6,.4,1); }
+  .gorilla-slam p { position: absolute; bottom: 22%; margin: 0; font-size: 30px; font-weight: 900; text-align: center; padding: 0 20px; }
+  @keyframes slam { 0% { transform: translateY(-80vh) scale(.4); } 70% { transform: translateY(0) scale(1.15); } 85% { transform: rotate(-6deg); } 100% { transform: none; } }
+  @keyframes fade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  .empty { text-align: center; padding: 40px 10px; color: var(--dim); }
+  .empty button { margin-top: 14px; }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #000c; padding: 10px 16px; border-radius: 999px; font-size: 15px; z-index: 60; white-space: nowrap; transition: opacity .3s; }
+
+  /* Players sheet */
+  .sheet { position: fixed; inset: 0; z-index: 70; background: #000a; display: flex; align-items: flex-end; }
+  .sheet-in { background: var(--card); width: 100%; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 85%; overflow-y: auto; }
+  .sheet h2 { margin: 0 0 4px; font-size: 22px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #ffffff12; }
+  .row label { flex: 1; display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; }
+  .row input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--banana); }
+  .row .x { background: none; color: var(--dim); font-size: 22px; padding: 4px 8px; }
+  .add { display: flex; gap: 8px; margin: 14px 0; }
+  .add input { flex: 1; font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 0; background: var(--card2); color: var(--text); -webkit-user-select: text; user-select: text; }
+  .primary { background: var(--banana); color: #2a2000; font-weight: 800; border-radius: 12px; padding: 12px 18px; }
+  .wide { width: 100%; padding: 15px; font-size: 18px; }
+
+  /* Words */
+  .board { display: grid; gap: 6px; justify-content: center; margin-bottom: 14px; }
+  .wrow { display: grid; grid-template-columns: repeat(4, 58px); gap: 6px; }
+  .tile { width: 58px; height: 58px; border-radius: 10px; display: grid; place-items: center; font-size: 30px; font-weight: 900;
+    background: var(--card); box-shadow: inset 0 0 0 2px #ffffff22; text-transform: uppercase; }
+  .tile.m0 { background: var(--gray); box-shadow: none; }
+  .tile.m1 { background: var(--yellow); box-shadow: none; }
+  .tile.m2 { background: var(--green); box-shadow: none; }
+  .tile.flip { animation: flip .25s; }
+  @keyframes flip { 50% { transform: scaleY(0); } }
+  .wrow.cur .tile.filled { box-shadow: inset 0 0 0 2px #ffffff77; }
+  .know { background: var(--card); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; font-size: 16px; }
+  .know .pat { font-size: 28px; font-weight: 900; letter-spacing: 10px; font-family: ui-monospace, Menlo, monospace; }
+  .know b { color: var(--dim); font-weight: 600; }
+  .kb { display: grid; gap: 7px; }
+  .kr { display: flex; gap: 5px; justify-content: center; }
+  .k { flex: 1; max-width: 42px; height: 54px; border-radius: 8px; background: #5b544d; font-size: 19px; font-weight: 800; }
+  .k.big { max-width: 72px; flex: 1.6; font-size: 15px; }
+  .k.s0 { background: #2a2622; color: #6b635b; }
+  .k.s1 { background: var(--yellow); }
+  .k.s2 { background: var(--green); }
+  .k.enter { background: var(--banana); color: #2a2000; }
+  .k:disabled { opacity: .4; }
+  .win { text-align: center; font-size: 24px; font-weight: 900; margin: 6px 0 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="title">Bananas</h1>
+    <button class="chip" id="undo">↩︎ Undo</button>
+    <button class="chip" id="menu">Players</button>
+  </header>
+  <main>
+    <section id="bananas">
+      <p class="sub" id="bsub"></p>
+      <div class="players" id="players"></div>
+    </section>
+    <section id="words" class="hidden">
+      <p class="sub">Type their guess, then tap each letter to match what you were told: gray, yellow, green.</p>
+      <div class="board" id="board"></div>
+      <div id="win" class="win hidden"></div>
+      <div class="know" id="know"></div>
+      <div class="kb" id="kb"></div>
+    </section>
+  </main>
+  <nav>
+    <button id="tabB" class="on"><span class="ic">🍌</span>Bananas</button>
+    <button id="tabW"><span class="ic">🟩</span>Wordle</button>
+  </nav>
+</div>
+
+<div class="sheet hidden" id="sheet">
+  <div class="sheet-in">
+    <h2>Who's playing?</h2>
+    <p class="sub">Uncheck anyone who isn't in the car.</p>
+    <div id="roster"></div>
+    <form class="add" id="addForm">
+      <input id="addName" placeholder="Add a player" autocomplete="off" maxlength="16">
+      <button class="primary" type="submit">Add</button>
+    </form>
+    <button class="chip wide" id="newDrive">🔄 New game: everyone back to 0</button>
+    <div style="height:10px"></div>
+    <button class="primary wide" id="done">Done</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const today = () => new Date().toLocaleDateString('en-CA');
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+/* ---------- Bananas & Gorillas ---------- */
+let B = load('bg', { day: today(), roster: [], scores: {}, undo: [], last: null });
+
+function rollDay() {
+  if (B.day === today()) return;
+  const played = B.roster.filter(p => (B.scores[p.id] || 0) > 0);
+  if (played.length) {
+    const top = Math.max(...played.map(p => B.scores[p.id]));
+    B.last = { names: played.filter(p => B.scores[p.id] === top).map(p => p.name), n: top };
+  }
+  B = { ...B, day: today(), scores: {}, undo: [] };
+  save('bg', B);
+}
+
+const active = () => B.roster.filter(p => p.active);
+const score = id => B.scores[id] || 0;
+
+function snapshot() { B.undo.push(JSON.stringify(B.scores)); if (B.undo.length > 30) B.undo.shift(); }
+
+function renderB() {
+  const ps = active();
+  const top = Math.max(0, ...ps.map(p => score(p.id)));
+  $('bsub').textContent = B.last
+    ? `Last time: ${B.last.names.join(' & ')} won with ${B.last.n} 🍌`
+    : 'Yellow car = banana. UPS truck = gorilla, takes everyone\'s bananas.';
+  $('players').innerHTML = ps.length ? ps.map(p => `
+    <div class="player ${top && score(p.id) === top ? 'leader' : ''}" data-id="${p.id}">
+      <div class="pname">${esc(p.name)} ${top && score(p.id) === top ? '<span class="crown">👑</span>' : ''}</div>
+      <div class="count" id="c-${p.id}">${score(p.id)}</div>
+      <div class="btns">
+        <button class="bbtn" data-act="banana">🍌 Banana!</button>
+        <button class="gbtn" data-act="gorilla">🦍 Gorilla</button>
+      </div>
+    </div>`).join('')
+    : `<div class="empty">Add who's in the car to start.<br><button class="primary" onclick="openSheet()">Add players</button></div>`;
+  $('undo').disabled = !B.undo.length;
+}
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function center(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+
+function fly(emoji, from, to, delay = 0, dur = 650) {
+  const f = document.createElement('div');
+  f.className = 'flyer'; f.textContent = emoji;
+  document.body.appendChild(f);
+  const [x0, y0] = from, [x1, y1] = to, lift = 120 + Math.random() * 80;
+  const spin = (Math.random() < .5 ? -1 : 1) * (360 + Math.random() * 360);
+  return f.animate([
+    { transform: `translate(${x0 - 17}px, ${y0 - 17}px) scale(.6) rotate(0)`, opacity: 1 },
+    { transform: `translate(${(x0 + x1) / 2 - 17}px, ${Math.min(y0, y1) - lift}px) scale(1.4) rotate(${spin / 2}deg)`, offset: .5 },
+    { transform: `translate(${x1 - 17}px, ${y1 - 17}px) scale(.7) rotate(${spin}deg)`, opacity: .9 }
+  ], { duration: dur, delay, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }).finished.then(() => f.remove());
+}
+
+function bump(id) {
+  const c = $('c-' + id);
+  if (!c) return;
+  c.textContent = score(id);
+  c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+}
+
+let toastT;
+function toast(msg) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, 2200);
+}
+
+function banana(id, btn) {
+  rollDay(); snapshot();
+  B.scores[id] = score(id) + 1; save('bg', B);
+  for (let i = 0; i < 3; i++) fly('🍌', center(btn), center($('c-' + id)), i * 70, 550);
+  setTimeout(() => renderB(), 600);
+  setTimeout(() => bump(id), 620);
+  $('undo').disabled = false;
+}
+
+function gorilla(id) {
+  rollDay();
+  const caller = B.roster.find(p => p.id === id);
+  const victims = active().filter(p => p.id !== id && score(p.id) > 0);
+  const total = victims.reduce((s, p) => s + score(p.id), 0);
+  snapshot();
+  const slam = document.createElement('div');
+  slam.className = 'gorilla-slam';
+  slam.innerHTML = `<div>🦍</div><p>${total ? `${esc(caller.name)} takes ${total} 🍌!` : 'Gorilla! (nobody had any bananas)'}</p>`;
+  document.body.appendChild(slam);
+  document.querySelector('.app').classList.add('shake');
+  setTimeout(() => { slam.remove(); document.querySelector('.app').classList.remove('shake'); }, 1600);
+  if (!total) { save('bg', B); return; }
+  const target = () => center($('c-' + id));
+  setTimeout(() => {
+    victims.forEach(v => {
+      const from = center($('c-' + v.id));
+      const n = Math.min(score(v.id), 12);
+      for (let i = 0; i < n; i++) fly('🍌', from, target(), i * 60, 700);
+      B.scores[v.id] = 0; bump(v.id);
+    });
+    B.scores[id] = score(id) + total; save('bg', B);
+    setTimeout(() => { renderB(); bump(id); }, 900);
+  }, 700);
+}
+
+$('players').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const id = btn.closest('.player').dataset.id;
+  btn.dataset.act === 'banana' ? banana(id, btn) : gorilla(id);
+});
+
+/* Players sheet */
+function openSheet() { renderRoster(); $('sheet').classList.remove('hidden'); }
+function renderRoster() {
+  $('roster').innerHTML = B.roster.map(p => `
+    <div class="row"><label><input type="checkbox" data-id="${p.id}" ${p.active ? 'checked' : ''}>${esc(p.name)}</label>
+    <button class="x" data-del="${p.id}" aria-label="Remove">✕</button></div>`).join('');
+}
+$('roster').addEventListener('change', e => {
+  const p = B.roster.find(p => p.id === e.target.dataset.id);
+  if (p) { p.active = e.target.checked; save('bg', B); }
+});
+$('roster').addEventListener('click', e => {
+  const id = e.target.dataset.del;
+  if (!id) return;
+  const p = B.roster.find(p => p.id === id);
+  if (!confirm(`Remove ${p.name}?`)) return;
+  B.roster = B.roster.filter(p => p.id !== id); delete B.scores[id];
+  save('bg', B); renderRoster();
+});
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('addName').value.trim();
+  if (!name) return;
+  B.roster.push({ id: Date.now().toString(36), name, active: true });
+  $('addName').value = ''; save('bg', B); renderRoster();
+});
+$('newDrive').onclick = () => {
+  if (!confirm('Start a new game? Everyone goes back to 0.')) return;
+  snapshot(); B.scores = {}; save('bg', B); $('sheet').classList.add('hidden'); renderB();
+};
+$('done').onclick = () => { $('sheet').classList.add('hidden'); renderB(); };
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('done').onclick(); });
+
+/* ---------- Wordle ---------- */
+let W = load("w4", { rows: [], cur: "" });
+const KEYS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+let marks = [0, 0, 0, 0];
+
+function letterStates() {
+  const s = {};
+  W.rows.forEach(r => [...r.w].forEach((ch, i) => { s[ch] = Math.max(s[ch] ?? -1, r.m[i]); }));
+  return s;
+}
+const solved = () => W.rows.length && W.rows.at(-1).m.every(m => m === 2);
+
+function renderW() {
+  const rows = W.rows.map((r, ri) => `<div class="wrow">${[...r.w].map((ch, i) =>
+    `<button class="tile m${r.m[i]}" data-r="${ri}" data-i="${i}">${ch}</button>`).join('')}</div>`);
+  if (!solved()) rows.push(`<div class="wrow cur">${[0, 1, 2, 3].map(i => {
+    const ch = W.cur[i] || '';
+    const done = W.cur.length === 4;
+    return `<button class="tile ${ch ? 'filled' : ''} ${done ? 'm' + marks[i] : ''}" data-cur="${i}">${ch}</button>`;
+  }).join('')}</div>`);
+  $('board').innerHTML = rows.join('');
+
+  $('win').classList.toggle('hidden', !solved());
+  if (solved()) $('win').innerHTML = `🎉 Got it in ${W.rows.length}! 🎉<br><button class="primary" style="margin-top:10px" onclick="newWord()">New word</button>`;
+
+  const st = letterStates();
+  const pat = [0, 1, 2, 3].map(i => W.rows.find(r => r.m[i] === 2)?.w[i] || '_').join('');
+  const inW = Object.keys(st).filter(c => st[c] >= 1).sort();
+  const out = Object.keys(st).filter(c => st[c] === 0).sort();
+  $('know').innerHTML = W.rows.length
+    ? `<div class="pat">${pat}</div><div><b>In it:</b> ${inW.join(' ') || '–'}</div><div><b>Out:</b> ${out.join(' ') || '–'}</div>`
+    : `<b>Nothing guessed yet.</b>`;
+
+  const ready = W.cur.length === 4;
+  $('kb').innerHTML = KEYS.map((row, ri) => `<div class="kr">
+    ${ri === 2 ? `<button class="k big enter" data-k="ENTER" ${ready ? '' : 'disabled'}>Enter</button>` : ''}
+    ${[...row].map(c => `<button class="k ${st[c] !== undefined ? 's' + st[c] : ''}" data-k="${c}">${c}</button>`).join('')}
+    ${ri === 2 ? `<button class="k big" data-k="DEL">⌫</button>` : ''}</div>`).join('');
+  if (solved()) $('kb').classList.add('hidden'); else $('kb').classList.remove('hidden');
+  if (currentTab === 'w') $('undo').disabled = !W.rows.length && !W.cur;
+  const last = $('board').lastElementChild;
+  if (last) last.scrollIntoView({ block: 'nearest' });
+}
+
+$('kb').addEventListener('click', e => {
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  if (k === 'DEL') { W.cur = W.cur.slice(0, -1); marks = [0, 0, 0, 0]; }
+  else if (k === 'ENTER') {
+    if (W.cur.length !== 4) return;
+    W.rows.push({ w: W.cur, m: marks }); W.cur = ''; marks = [0, 0, 0, 0];
+  } else if (W.cur.length < 4) W.cur += k;
+  save('w4', W); renderW();
+});
+
+$('board').addEventListener('click', e => {
+  const t = e.target.closest('.tile');
+  if (!t) return;
+  if (t.dataset.cur !== undefined) {
+    if (W.cur.length !== 4) return;
+    const i = +t.dataset.cur; marks[i] = (marks[i] + 1) % 3;
+  } else {
+    const r = W.rows[+t.dataset.r], i = +t.dataset.i;
+    r.m[i] = (r.m[i] + 1) % 3; save('w4', W);
+  }
+  renderW();
+  const again = $('board').querySelector(t.dataset.cur !== undefined ? `[data-cur="${t.dataset.cur}"]` : `[data-r="${t.dataset.r}"][data-i="${t.dataset.i}"]`);
+  again?.classList.add('flip');
+});
+
+function newWord() { W = { rows: [], cur: '' }; marks = [0, 0, 0, 0]; save('w4', W); renderW(); }
+
+/* ---------- Shell ---------- */
+let currentTab = 'b';
+function tab(t) {
+  currentTab = t;
+  $('bananas').classList.toggle('hidden', t !== 'b');
+  $('words').classList.toggle('hidden', t !== 'w');
+  $('tabB').classList.toggle('on', t === 'b');
+  $('tabW').classList.toggle('on', t === 'w');
+  $('title').textContent = t === 'b' ? 'Bananas' : 'Wordle';
+  $('menu').textContent = t === 'b' ? 'Players' : 'New word';
+  t === 'b' ? renderB() : renderW();
+}
+$('tabB').onclick = () => tab('b');
+$('tabW').onclick = () => tab('w');
+$('menu').onclick = () => currentTab === 'b' ? openSheet()
+  : ((!W.rows.length && !W.cur) || confirm('Start a new word?')) && newWord();
+
+$('undo').onclick = () => {
+  if (currentTab === 'b') {
+    if (!B.undo.length) return;
+    B.scores = JSON.parse(B.undo.pop()); save('bg', B); renderB(); toast('Undone');
+  } else {
+    if (W.cur) { W.cur = ''; marks = [0, 0, 0, 0]; }
+    else if (W.rows.length) { const r = W.rows.pop(); W.cur = r.w; marks = r.m; }
+    save('w4', W); renderW();
+  }
+};
+
+/* Keep the screen awake while the app is open (a phone on the dash dims fast). */
+let lock;
+async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  wake(); rollDay(); currentTab === 'b' && renderB();
+});
+
+rollDay(); wake(); tab('b');
+if (!B.roster.length) openSheet();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
