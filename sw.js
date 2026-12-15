@@ -1,6 +1,6 @@
 // Offline in dead zones: serve from cache, refresh the cache in the background.
-const C = 'car-games-v4';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const C = 'car-games-v5';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'banana-180.png', 'banana-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {
